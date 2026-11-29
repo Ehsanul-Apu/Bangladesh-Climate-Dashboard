@@ -14,6 +14,10 @@ st.set_page_config(
     layout="wide"
 )
 
+# ------------------------------------------------------------
+# FILE PATHS
+# ------------------------------------------------------------
+
 BASE = "Future_Climate_Dataset/Processed"
 
 ASSET_DIR = os.path.join(BASE, "Dashboard_Assets")
@@ -40,8 +44,10 @@ COMPARISON_PATH = os.path.join(
     "Final_Updated_Model_Comparison.csv"
 )
 
-SHAPE_PATH = (
-    "GEE_Exports/Bangladesh_64_Districts_Fixed.shp"
+SHAPE_PATH = "GEE_Exports/Bangladesh_64_Districts_Fixed.shp"
+
+FCSI_PATH = os.path.join(
+    BASE, "Future_Climate_Stress_Index_2026_2035.csv"
 )
 
 PREDICTION_FILES = {
@@ -65,8 +71,14 @@ PREDICTION_FILES = {
     )
 }
 
+
 def normalize_name(value):
     return re.sub(r"[^a-z0-9]", "", str(value).lower())
+
+
+# ------------------------------------------------------------
+# LOAD MAIN DATA
+# ------------------------------------------------------------
 
 @st.cache_data
 def load_data():
@@ -79,12 +91,15 @@ def load_data():
     historical["District_Key"] = historical["District"].map(
         normalize_name
     )
+
     predictions["District_Key"] = predictions["District"].map(
         normalize_name
     )
+
     future["District_Key"] = future["ADM2_NAME"].map(
         normalize_name
     )
+
     shape["District_Key"] = shape["GAUL2_NAME"].map(
         normalize_name
     )
@@ -93,12 +108,15 @@ def load_data():
 
     return historical, predictions, future, comparison, shape
 
+
 try:
     historical, predictions, future, comparison, shape = load_data()
+
 except Exception as e:
     st.error("Unable to load dashboard data.")
     st.exception(e)
     st.stop()
+
 
 # ------------------------------------------------------------
 # SIDEBAR
@@ -123,6 +141,7 @@ st.sidebar.markdown("---")
 st.sidebar.caption("Bangladesh | 64 Districts")
 st.sidebar.caption("Research Prototype")
 
+
 # ------------------------------------------------------------
 # HEADER
 # ------------------------------------------------------------
@@ -133,6 +152,7 @@ st.caption(
     "Historical Climate Analysis | Machine Learning Rainfall "
     "Estimates | CMIP6 Future Climate Projections"
 )
+
 
 # ------------------------------------------------------------
 # OVERVIEW
@@ -176,12 +196,14 @@ if page == "Overview":
         )
 
     st.subheader("Research Scope")
+
     st.write(
         "- Historical environmental observations: 2015–2025\n"
         "- Next-month rainfall estimation using machine learning\n"
         "- CMIP6 scenario projections: 2026–2035\n"
         "- District-level environmental analysis"
     )
+
 
 # ------------------------------------------------------------
 # RAINFALL PREDICTION
@@ -230,10 +252,18 @@ elif page == "Rainfall Prediction":
     ].sort_values("Predicted_Rainfall_mm", ascending=False)
 
     st.subheader("All District Estimates")
-    st.dataframe(display, use_container_width=True, hide_index=True)
+
+    st.dataframe(
+        display,
+        use_container_width=True,
+        hide_index=True
+    )
 
     st.subheader("District-wise Estimate Comparison")
-    st.bar_chart(display.set_index("District")["Predicted_Rainfall_mm"])
+
+    st.bar_chart(
+        display.set_index("District")["Predicted_Rainfall_mm"]
+    )
 
     st.download_button(
         "Download District Predictions CSV",
@@ -241,6 +271,7 @@ elif page == "Rainfall Prediction":
         "district_rainfall_estimates.csv",
         "text/csv"
     )
+
 
 # ------------------------------------------------------------
 # HISTORICAL ANALYSIS
@@ -264,10 +295,15 @@ elif page == "Historical Analysis":
         ].copy()
 
     variables = [
-        "Rainfall_mm", "Temperature_C", "Humidity_Percent"
+        "Rainfall_mm",
+        "Temperature_C",
+        "Humidity_Percent"
     ]
 
-    variable = st.selectbox("Choose Climate Variable", variables)
+    variable = st.selectbox(
+        "Choose Climate Variable",
+        variables
+    )
 
     annual = data.groupby("Year")[variable].mean()
 
@@ -275,11 +311,17 @@ elif page == "Historical Analysis":
     st.line_chart(annual)
 
     st.markdown("### Monthly Rainfall Pattern")
+
     monthly = data.groupby("Month")["Rainfall_mm"].mean()
+
     st.bar_chart(monthly)
 
     st.markdown("### Historical Climate Data")
-    st.dataframe(data.head(100), use_container_width=True)
+
+    st.dataframe(
+        data.head(100),
+        use_container_width=True
+    )
 
     st.download_button(
         "Download Historical Data CSV",
@@ -288,15 +330,16 @@ elif page == "Historical Analysis":
         "text/csv"
     )
 
+
 # ------------------------------------------------------------
-# FUTURE PROJECTION + SSP COMPARISON
+# FUTURE PROJECTION
 # ------------------------------------------------------------
 
 elif page == "Future Projection":
 
-    # ========================================================
+    # --------------------------------------------------------
     # MONTHLY PROJECTION EXPLORER
-    # ========================================================
+    # --------------------------------------------------------
 
     st.markdown("---")
     st.subheader("MONTHLY PROJECTION EXPLORER")
@@ -306,10 +349,8 @@ elif page == "Future Projection":
         "from CMIP6 climate models."
     )
 
-    monthly_future_path = (
-        "/content/drive/MyDrive/Future_Climate_Dataset/"
-        "Processed/Bangladesh_Future_Climate_Master_2026_2035.csv"
-    )
+    # Corrected GitHub relative path
+    monthly_future_path = FUTURE_PATH
 
     monthly_df = pd.read_csv(monthly_future_path)
 
@@ -319,24 +360,31 @@ elif page == "Future Projection":
     ]
 
     missing_columns = [
-        c for c in required_columns if c not in monthly_df.columns
+        c for c in required_columns
+        if c not in monthly_df.columns
     ]
 
     if missing_columns:
+
         st.error(
             f"Required columns missing: {missing_columns}"
         )
+
     else:
+
         monthly_df["Year"] = pd.to_numeric(
-            monthly_df["Year"], errors="coerce"
+            monthly_df["Year"],
+            errors="coerce"
         )
 
         monthly_df["Month"] = pd.to_numeric(
-            monthly_df["Month"], errors="coerce"
+            monthly_df["Month"],
+            errors="coerce"
         )
 
         monthly_df["Rainfall_mm"] = pd.to_numeric(
-            monthly_df["Rainfall_mm"], errors="coerce"
+            monthly_df["Rainfall_mm"],
+            errors="coerce"
         )
 
         monthly_df = monthly_df.dropna(
@@ -347,10 +395,12 @@ elif page == "Future Projection":
         monthly_df["Month"] = monthly_df["Month"].astype(int)
 
         month_names = {
-            1: "January", 2: "February", 3: "March",
-            4: "April", 5: "May", 6: "June",
-            7: "July", 8: "August", 9: "September",
-            10: "October", 11: "November", 12: "December"
+            1: "January", 2: "February",
+            3: "March", 4: "April",
+            5: "May", 6: "June",
+            7: "July", 8: "August",
+            9: "September", 10: "October",
+            11: "November", 12: "December"
         }
 
         districts = sorted(
@@ -370,6 +420,7 @@ elif page == "Future Projection":
         c1, c2 = st.columns(2)
 
         with c1:
+
             default_district = (
                 districts.index("Bagerhat")
                 if "Bagerhat" in districts else 0
@@ -382,18 +433,17 @@ elif page == "Future Projection":
                 key="monthly_district"
             )
 
+            years = sorted(monthly_df["Year"].unique())
+
             selected_year = st.selectbox(
                 "Select Year",
-                sorted(monthly_df["Year"].unique()),
-                index=sorted(
-                    monthly_df["Year"].unique()
-                ).index(2030)
-                if 2030 in monthly_df["Year"].unique()
-                else 0,
+                years,
+                index=years.index(2030) if 2030 in years else 0,
                 key="monthly_year"
             )
 
         with c2:
+
             selected_month = st.selectbox(
                 "Select Month",
                 list(month_names.keys()),
@@ -416,7 +466,6 @@ elif page == "Future Projection":
             key="monthly_model"
         )
 
-        # Filter selected district, year, month and scenario
         selected_data = monthly_df[
             (monthly_df["ADM2_NAME"] == selected_district) &
             (monthly_df["Year"] == selected_year) &
@@ -425,6 +474,7 @@ elif page == "Future Projection":
         ].copy()
 
         if selected_model != "All Models (Comparison)":
+
             selected_data = selected_data[
                 selected_data["Model"] == selected_model
             ]
@@ -441,10 +491,13 @@ elif page == "Future Projection":
         )
 
         if selected_data.empty:
+
             st.warning(
                 "No projection data found for this selection."
             )
+
         else:
+
             if selected_model == "All Models (Comparison)":
 
                 model_summary = (
@@ -480,12 +533,11 @@ elif page == "Future Projection":
                 )
 
                 st.bar_chart(
-                    model_summary.set_index("Model")[
-                        "Rainfall_mm"
-                    ]
+                    model_summary.set_index("Model")["Rainfall_mm"]
                 )
 
             else:
+
                 rainfall_value = selected_data[
                     "Rainfall_mm"
                 ].mean()
@@ -532,18 +584,30 @@ elif page == "Future Projection":
             "or guaranteed future rainfall."
         )
 
+    # --------------------------------------------------------
+    # CMIP6 SCENARIO COMPARISON
+    # --------------------------------------------------------
 
     st.subheader("CMIP6 Future Climate Projection (2026–2035)")
 
-    districts = sorted(future["ADM2_NAME"].dropna().unique())
+    districts = sorted(
+        future["ADM2_NAME"].dropna().unique()
+    )
 
     selected_district = st.selectbox(
-        "Select District", districts
+        "Select District",
+        districts,
+        key="future_comparison_district"
     )
 
     variable = st.selectbox(
         "Choose Climate Variable",
-        ["Rainfall_mm", "Temperature_C", "Humidity_Percent"]
+        [
+            "Rainfall_mm",
+            "Temperature_C",
+            "Humidity_Percent"
+        ],
+        key="future_comparison_variable"
     )
 
     st.markdown("### SSP245 vs SSP585 Scenario Comparison")
@@ -578,14 +642,20 @@ elif page == "Future Projection":
     st.markdown("### Individual Scenario and Model")
 
     scenario = st.selectbox(
-        "Select Scenario", sorted(future["Scenario"].unique())
+        "Select Scenario",
+        sorted(future["Scenario"].unique()),
+        key="future_individual_scenario"
     )
 
     model_options = ["Ensemble Average"] + sorted(
         future["Model"].unique()
     )
 
-    model = st.selectbox("Select Climate Model", model_options)
+    model = st.selectbox(
+        "Select Climate Model",
+        model_options,
+        key="future_individual_model"
+    )
 
     data = future[
         (future["ADM2_NAME"] == selected_district) &
@@ -596,12 +666,19 @@ elif page == "Future Projection":
         data = data[data["Model"] == model]
 
     annual = data.groupby("Year")[
-        ["Rainfall_mm", "Temperature_C", "Humidity_Percent"]
+        [
+            "Rainfall_mm",
+            "Temperature_C",
+            "Humidity_Percent"
+        ]
     ].mean()
 
     st.line_chart(annual[[variable]])
 
-    st.dataframe(data.head(100), use_container_width=True)
+    st.dataframe(
+        data.head(100),
+        use_container_width=True
+    )
 
     st.download_button(
         "Download Future Projection CSV",
@@ -610,11 +687,10 @@ elif page == "Future Projection":
         "text/csv"
     )
 
-# ------------------------------------------------------------
-
-    # ------------------------------------------------------------
+    # --------------------------------------------------------
     # FUTURE CLIMATE STRESS EXPLORER
-    # ------------------------------------------------------------
+    # --------------------------------------------------------
+
     st.markdown("---")
     st.subheader("Future Climate Stress Explorer")
 
@@ -628,21 +704,24 @@ elif page == "Future Projection":
     def load_future_fcsi(path):
         return pd.read_csv(path)
 
-    fcsi = load_future_fcsi(
-        "/content/drive/MyDrive/Future_Climate_Dataset/Processed/"
-        "Future_Climate_Stress_Index_2026_2035.csv"
-    )
+    # Corrected GitHub relative path
+    fcsi = load_future_fcsi(FCSI_PATH)
 
     fcsi["Year"] = fcsi["Year"].astype(int)
     fcsi["Month"] = fcsi["Month"].astype(int)
 
-    low_threshold = float(fcsi["FCSI_Low_Threshold"].iloc[0])
-    high_threshold = float(fcsi["FCSI_High_Threshold"].iloc[0])
+    low_threshold = float(
+        fcsi["FCSI_Low_Threshold"].iloc[0]
+    )
 
-    # Selectors
+    high_threshold = float(
+        fcsi["FCSI_High_Threshold"].iloc[0]
+    )
+
     fcsi_col1, fcsi_col2, fcsi_col3 = st.columns(3)
 
     with fcsi_col1:
+
         fcsi_district = st.selectbox(
             "Select District for FCSI",
             sorted(fcsi["ADM2_NAME"].dropna().unique()),
@@ -650,6 +729,7 @@ elif page == "Future Projection":
         )
 
     with fcsi_col2:
+
         fcsi_year = st.selectbox(
             "Select Projection Year",
             sorted(fcsi["Year"].unique()),
@@ -658,11 +738,14 @@ elif page == "Future Projection":
         )
 
     with fcsi_col3:
+
         fcsi_month = st.selectbox(
             "Select Month",
             list(range(1, 13)),
             format_func=lambda x: pd.Timestamp(
-                year=2026, month=x, day=1
+                year=2026,
+                month=x,
+                day=1
             ).strftime("%B"),
             key="fcsi_month_selector"
         )
@@ -670,6 +753,7 @@ elif page == "Future Projection":
     fcsi_col4, fcsi_col5 = st.columns(2)
 
     with fcsi_col4:
+
         fcsi_scenario = st.selectbox(
             "Select Scenario",
             sorted(fcsi["Scenario"].dropna().unique()),
@@ -677,60 +761,74 @@ elif page == "Future Projection":
         )
 
     with fcsi_col5:
+
         fcsi_model_options = ["All Models"] + sorted(
             fcsi["Model"].dropna().unique()
         )
+
         fcsi_model = st.selectbox(
             "Select Climate Model",
             fcsi_model_options,
             key="fcsi_model_selector"
         )
 
-    # Filter selected district and scenario
     fcsi_filtered = fcsi[
         (fcsi["ADM2_NAME"] == fcsi_district) &
         (fcsi["Scenario"] == fcsi_scenario)
     ].copy()
 
     if fcsi_model != "All Models":
+
         fcsi_filtered = fcsi_filtered[
             fcsi_filtered["Model"] == fcsi_model
         ]
 
-    # Selected month and year
     selected_fcsi = fcsi_filtered[
         (fcsi_filtered["Year"] == fcsi_year) &
         (fcsi_filtered["Month"] == fcsi_month)
     ].copy()
 
     if fcsi_model == "All Models":
+
         selected_score = selected_fcsi["Future_FCSI"].mean()
 
         if pd.notna(selected_score):
+
             if selected_score <= low_threshold:
                 selected_category = "Low"
+
             elif selected_score <= high_threshold:
                 selected_category = "Medium"
+
             else:
                 selected_category = "High"
+
         else:
             selected_category = "Unavailable"
+
     else:
+
         if len(selected_fcsi) > 0:
-            selected_score = selected_fcsi["Future_FCSI"].mean()
+
+            selected_score = selected_fcsi[
+                "Future_FCSI"
+            ].mean()
+
             selected_category = selected_fcsi[
                 "Future_Stress_Level"
             ].iloc[0]
+
         else:
+
             selected_score = float("nan")
             selected_category = "Unavailable"
 
-    # KPI cards
     st.markdown("#### Selected Projection Result")
 
     kpi1, kpi2, kpi3 = st.columns(3)
 
     with kpi1:
+
         st.metric(
             "Future Climate Stress Index",
             f"{selected_score:.3f}"
@@ -752,10 +850,10 @@ elif page == "Future Projection":
         f"High > {high_threshold:.3f}."
     )
 
-    # Annual FCSI trend
     st.markdown("#### District FCSI Trend (2026-2035)")
 
     if not fcsi_filtered.empty:
+
         annual_fcsi = (
             fcsi_filtered.groupby("Year")["Future_FCSI"]
             .mean()
@@ -764,10 +862,10 @@ elif page == "Future Projection":
 
         st.line_chart(annual_fcsi)
 
-    # Component chart for selected year/month
     st.markdown("#### Stress Component Analysis")
 
     if not selected_fcsi.empty:
+
         component_columns = [
             "Rainfall_Stress",
             "Temperature_Stress",
@@ -775,9 +873,9 @@ elif page == "Future Projection":
             "Wind_Stress"
         ]
 
-        component_values = (
-            selected_fcsi[component_columns].mean()
-        )
+        component_values = selected_fcsi[
+            component_columns
+        ].mean()
 
         component_chart = pd.DataFrame({
             "Mean Stress": component_values
@@ -792,23 +890,29 @@ elif page == "Future Projection":
 
         st.bar_chart(component_chart)
 
-        # Selected month model comparison
         st.markdown("#### Climate Model Comparison")
 
-        comparison = selected_fcsi[
-            ["Model", "Future_FCSI", "Future_Stress_Level"]
-        ].sort_values("Future_FCSI", ascending=False)
+        comparison_table = selected_fcsi[
+            [
+                "Model",
+                "Future_FCSI",
+                "Future_Stress_Level"
+            ]
+        ].sort_values(
+            "Future_FCSI",
+            ascending=False
+        )
 
         st.dataframe(
-            comparison,
+            comparison_table,
             use_container_width=True,
             hide_index=True
         )
 
     else:
+
         st.warning("No FCSI records found for this selection.")
 
-    # Full district projection table
     st.markdown("#### District Projection Data")
 
     display_columns = [
@@ -842,7 +946,6 @@ elif page == "Future Projection":
         "be interpreted as official climate-risk classifications."
     )
 
-
     # --------------------------------------------------------
     # BANGLADESH FUTURE CLIMATE DISTRICT MAP
     # --------------------------------------------------------
@@ -856,14 +959,8 @@ elif page == "Future Projection":
     )
 
     map_future = future.copy()
-    map_fcsi = pd.read_csv(
-        os.path.join(
-            BASE,
-            "Future_Climate_Stress_Index_2026_2035.csv"
-        )
-    )
+    map_fcsi = pd.read_csv(FCSI_PATH)
 
-    # Normalize district keys
     map_future["District_Key"] = (
         map_future["ADM2_NAME"].map(normalize_name)
     )
@@ -873,23 +970,29 @@ elif page == "Future Projection":
     )
 
     map_future["Year"] = pd.to_numeric(
-        map_future["Year"], errors="coerce"
+        map_future["Year"],
+        errors="coerce"
     )
+
     map_future["Month"] = pd.to_numeric(
-        map_future["Month"], errors="coerce"
+        map_future["Month"],
+        errors="coerce"
     )
 
     map_fcsi["Year"] = pd.to_numeric(
-        map_fcsi["Year"], errors="coerce"
-    )
-    map_fcsi["Month"] = pd.to_numeric(
-        map_fcsi["Month"], errors="coerce"
+        map_fcsi["Year"],
+        errors="coerce"
     )
 
-    # Map selectors
+    map_fcsi["Month"] = pd.to_numeric(
+        map_fcsi["Month"],
+        errors="coerce"
+    )
+
     map_col1, map_col2, map_col3 = st.columns(3)
 
     with map_col1:
+
         map_year = st.selectbox(
             "Map Projection Year",
             sorted(
@@ -900,6 +1003,7 @@ elif page == "Future Projection":
         )
 
     with map_col2:
+
         map_month_names = {
             1: "January", 2: "February",
             3: "March", 4: "April",
@@ -918,6 +1022,7 @@ elif page == "Future Projection":
         )
 
     with map_col3:
+
         map_scenarios = sorted(
             map_future["Scenario"].dropna().astype(str).unique()
         )
@@ -931,6 +1036,7 @@ elif page == "Future Projection":
     map_col4, map_col5 = st.columns(2)
 
     with map_col4:
+
         map_models = sorted(
             map_future["Model"].dropna().astype(str).unique()
         )
@@ -944,6 +1050,7 @@ elif page == "Future Projection":
         )
 
     with map_col5:
+
         map_variable_options = {
             "Rainfall (mm)": "Rainfall_mm",
             "Temperature (°C)": "Temperature_C",
@@ -960,9 +1067,7 @@ elif page == "Future Projection":
 
     map_variable = map_variable_options[map_variable_label]
 
-    # --------------------------------------------------------
-    # 3. PREPARE SELECTED DISTRICT DATA
-    # --------------------------------------------------------
+    # Prepare selected district data
 
     if map_variable == "Future_FCSI":
 
@@ -978,6 +1083,7 @@ elif page == "Future Projection":
         ].copy()
 
         if map_model != "Multi-model Mean":
+
             map_source = map_source[
                 map_source["Model"] == map_model
             ]
@@ -990,16 +1096,20 @@ elif page == "Future Projection":
             )
 
             if map_model == "Multi-model Mean":
+
                 map_values = (
                     map_source.groupby(
-                        "District_Key", as_index=False
+                        "District_Key",
+                        as_index=False
                     )
                     .agg(
                         Future_FCSI=("Future_FCSI", "mean"),
                         ADM2_NAME=("ADM2_NAME", "first")
                     )
                 )
+
             else:
+
                 map_values = map_source[
                     [
                         "District_Key",
@@ -1015,10 +1125,14 @@ elif page == "Future Projection":
             map_values["Stress_Category"] = np.select(
                 [
                     map_values["Future_FCSI"]
-                    <= float(map_fcsi["FCSI_Low_Threshold"].iloc[0]),
+                    <= float(
+                        map_fcsi["FCSI_Low_Threshold"].iloc[0]
+                    ),
 
                     map_values["Future_FCSI"]
-                    <= float(map_fcsi["FCSI_High_Threshold"].iloc[0])
+                    <= float(
+                        map_fcsi["FCSI_High_Threshold"].iloc[0]
+                    )
                 ],
                 ["Low", "Medium"],
                 default="High"
@@ -1027,6 +1141,7 @@ elif page == "Future Projection":
             map_color_column = "Future_FCSI"
 
         else:
+
             map_values = pd.DataFrame()
             map_color_column = "Future_FCSI"
 
@@ -1049,6 +1164,7 @@ elif page == "Future Projection":
         )
 
         if map_model != "Multi-model Mean":
+
             map_source = map_source[
                 map_source["Model"] == map_model
             ]
@@ -1056,9 +1172,11 @@ elif page == "Future Projection":
         if not map_source.empty:
 
             if map_model == "Multi-model Mean":
+
                 map_values = (
                     map_source.groupby(
-                        "District_Key", as_index=False
+                        "District_Key",
+                        as_index=False
                     )
                     .agg(
                         **{
@@ -1067,7 +1185,9 @@ elif page == "Future Projection":
                         }
                     )
                 )
+
             else:
+
                 map_values = map_source[
                     [
                         "District_Key",
@@ -1081,13 +1201,12 @@ elif page == "Future Projection":
             )
 
         else:
+
             map_values = pd.DataFrame()
 
         map_color_column = map_variable
 
-    # --------------------------------------------------------
-    # 4. MERGE WITH BANGLADESH DISTRICT GEOMETRY
-    # --------------------------------------------------------
+    # Merge with Bangladesh district geometry
 
     if not map_values.empty:
 
@@ -1121,10 +1240,8 @@ elif page == "Future Projection":
             f"Variable: {map_variable_label}"
         )
 
-        # Build GeoJSON
         map_geojson = map_gdf.__geo_interface__
 
-        # Choropleth
         fig_map = px.choropleth(
             map_gdf,
             geojson=map_geojson,
@@ -1167,29 +1284,31 @@ elif page == "Future Projection":
             key="future_district_choropleth"
         )
 
-        # Summary
         metric1, metric2, metric3 = st.columns(3)
 
         with metric1:
+
             st.metric(
                 "Districts Displayed",
                 len(map_gdf)
             )
 
         with metric2:
+
             st.metric(
                 "Minimum Value",
                 f"{map_gdf[map_color_column].min():.3f}"
             )
 
         with metric3:
+
             st.metric(
                 "Maximum Value",
                 f"{map_gdf[map_color_column].max():.3f}"
             )
 
-        # FCSI category summary
         if map_variable == "Future_FCSI":
+
             st.markdown("#### Relative Stress Category Summary")
 
             category_counts = (
@@ -1206,7 +1325,6 @@ elif page == "Future Projection":
                 use_container_width=True
             )
 
-        # District table
         st.markdown("#### District-wise Projection Values")
 
         map_table_columns = [
@@ -1234,7 +1352,6 @@ elif page == "Future Projection":
             hide_index=True
         )
 
-        # Download
         st.download_button(
             "Download District Map Data CSV",
             data=map_table.to_csv(
@@ -1259,21 +1376,21 @@ elif page == "Future Projection":
         )
 
         if len(map_gdf) != 64:
+
             st.warning(
                 f"Only {len(map_gdf)} of 64 districts "
                 "were matched for this selection."
             )
 
     else:
+
         st.warning(
             "No district projection records were found "
             "for the selected parameters."
         )
 
-    # --------------------------------------------------------
-    # END OF BANGLADESH FUTURE CLIMATE DISTRICT MAP
-    # --------------------------------------------------------
 
+# ------------------------------------------------------------
 # MODEL PERFORMANCE
 # ------------------------------------------------------------
 
@@ -1285,9 +1402,16 @@ elif page == "Model Performance":
         "Previously evaluated results on the 2023–2025 test period."
     )
 
-    st.dataframe(comparison, use_container_width=True, hide_index=True)
+    st.dataframe(
+        comparison,
+        use_container_width=True,
+        hide_index=True
+    )
 
-    metric = st.selectbox("Choose Performance Metric", ["MAE", "RMSE", "R2"])
+    metric = st.selectbox(
+        "Choose Performance Metric",
+        ["MAE", "RMSE", "R2"]
+    )
 
     fig = px.bar(
         comparison,
@@ -1305,6 +1429,7 @@ elif page == "Model Performance":
         "These results belong to the previously evaluated model, "
         "not the newly trained dashboard deployment model."
     )
+
 
 # ------------------------------------------------------------
 # DISTRICT CLIMATE MAP
@@ -1350,9 +1475,12 @@ elif page == "District Climate Map":
         ]
 
         if map_type == "Future Average Rainfall":
+
             variable = "Rainfall_mm"
             color_title = "Average Monthly Rainfall (mm)"
+
         else:
+
             variable = "Temperature_C"
             color_title = "Average Temperature (°C)"
 
@@ -1376,6 +1504,7 @@ elif page == "District Climate Map":
     st.metric("Districts Matched", f"{matched}/64")
 
     if matched != 64:
+
         st.warning(
             "Some district names did not match. The map shows "
             "only districts with matched data."
@@ -1404,7 +1533,10 @@ elif page == "District Climate Map":
         height=650
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
 
     st.caption(
         "Map values represent model estimates or climate-model "
@@ -1428,25 +1560,30 @@ elif page == "Climate Stress Monitoring":
 
     @st.cache_data
     def load_csi_data():
+
         data = pd.read_csv(CSI_PATH)
-        data["District_Key"] = data["District"].map(normalize_name)
+
+        data["District_Key"] = data["District"].map(
+            normalize_name
+        )
+
         data["Year"] = pd.to_numeric(data["Year"])
         data["Month"] = pd.to_numeric(data["Month"])
+
         return data
 
     csi_data = load_csi_data()
-
-    # --------------------------------------------------------
-    # FILTERS
-    # --------------------------------------------------------
 
     st.markdown("### Select District and Period")
 
     f1, f2, f3 = st.columns(3)
 
-    district_options = sorted(csi_data["District"].unique())
+    district_options = sorted(
+        csi_data["District"].unique()
+    )
 
     with f1:
+
         selected_district = st.selectbox(
             "Select District",
             district_options,
@@ -1454,21 +1591,27 @@ elif page == "Climate Stress Monitoring":
         )
 
     with f2:
+
+        years = sorted(csi_data["Year"].unique())
+
         selected_year = st.selectbox(
             "Select Year",
-            sorted(csi_data["Year"].unique()),
-            index=len(sorted(csi_data["Year"].unique())) - 1,
+            years,
+            index=len(years) - 1,
             key="csi_year"
         )
 
     month_names = {
-        1: "January", 2: "February", 3: "March",
-        4: "April", 5: "May", 6: "June",
-        7: "July", 8: "August", 9: "September",
-        10: "October", 11: "November", 12: "December"
+        1: "January", 2: "February",
+        3: "March", 4: "April",
+        5: "May", 6: "June",
+        7: "July", 8: "August",
+        9: "September", 10: "October",
+        11: "November", 12: "December"
     }
 
     with f3:
+
         selected_month_name = st.selectbox(
             "Select Month",
             list(month_names.values()),
@@ -1481,10 +1624,6 @@ elif page == "Climate Stress Monitoring":
         if name == selected_month_name
     ][0]
 
-    # --------------------------------------------------------
-    # SELECTED DISTRICT RECORD
-    # --------------------------------------------------------
-
     selected_record = csi_data[
         (csi_data["District"] == selected_district)
         & (csi_data["Year"] == selected_year)
@@ -1492,6 +1631,7 @@ elif page == "Climate Stress Monitoring":
     ]
 
     if selected_record.empty:
+
         st.warning("No CSI record available for this selection.")
         st.stop()
 
@@ -1500,18 +1640,11 @@ elif page == "Climate Stress Monitoring":
     csi_value = float(record["Monthly_CSI"])
     stress_level = record["Climate_Stress_Level"]
 
-    # --------------------------------------------------------
-    # CSI SUMMARY
-    # --------------------------------------------------------
-
     st.markdown("### Climate Stress Summary")
 
     m1, m2, m3 = st.columns(3)
 
-    m1.metric(
-        "Monthly CSI",
-        f"{csi_value:.4f}"
-    )
+    m1.metric("Monthly CSI", f"{csi_value:.4f}")
 
     m2.metric(
         "Relative Stress Category",
@@ -1524,20 +1657,21 @@ elif page == "Climate Stress Monitoring":
     )
 
     if stress_level == "High":
+
         st.warning("Relative historical stress category: HIGH")
+
     elif stress_level == "Medium":
+
         st.info("Relative historical stress category: MEDIUM")
+
     else:
+
         st.success("Relative historical stress category: LOW")
 
     st.caption(
         "Categories use the historical 33rd and 67th percentile "
         "thresholds: -0.304015 and 0.345327."
     )
-
-    # --------------------------------------------------------
-    # HISTORICAL CSI TREND
-    # --------------------------------------------------------
 
     st.markdown("### District Historical CSI Trend")
 
@@ -1546,7 +1680,8 @@ elif page == "Climate Stress Monitoring":
     ].copy()
 
     district_history["Date"] = pd.to_datetime(
-        district_history["Date"], errors="coerce"
+        district_history["Date"],
+        errors="coerce"
     )
 
     district_history = district_history.sort_values("Date")
@@ -1578,11 +1713,10 @@ elif page == "Climate Stress Monitoring":
         height=430
     )
 
-    st.plotly_chart(trend_fig, use_container_width=True)
-
-    # --------------------------------------------------------
-    # FOUR COMPONENTS
-    # --------------------------------------------------------
+    st.plotly_chart(
+        trend_fig,
+        use_container_width=True
+    )
 
     st.markdown("### Climate Stress Components")
 
@@ -1623,10 +1757,6 @@ elif page == "Climate Stress Monitoring":
         "of standardized stress relative to the historical baseline."
     )
 
-    # --------------------------------------------------------
-    # BANGLADESH DISTRICT CSI MAP
-    # --------------------------------------------------------
-
     st.markdown("### Bangladesh District-wise Climate Stress Map")
 
     map_data = csi_data[
@@ -1654,6 +1784,7 @@ elif page == "Climate Stress Monitoring":
     )
 
     if matched != 64:
+
         st.warning(
             "Some district names did not match. "
             "Please inspect the district boundary data."
@@ -1697,10 +1828,6 @@ elif page == "Climate Stress Monitoring":
             use_container_width=True
         )
 
-    # --------------------------------------------------------
-    # DATA TABLE AND DOWNLOAD
-    # --------------------------------------------------------
-
     st.markdown("### Selected District CSI Records")
 
     display_columns = [
@@ -1715,7 +1842,9 @@ elif page == "Climate Stress Monitoring":
         "Climate_Stress_Level"
     ]
 
-    display_data = district_history[display_columns].copy()
+    display_data = district_history[
+        display_columns
+    ].copy()
 
     st.dataframe(
         display_data,
@@ -1751,25 +1880,48 @@ elif page == "Actual vs Predicted":
         if os.path.isfile(path)
     ]
 
+    if not available_models:
+
+        st.error(
+            "No model prediction files were found. "
+            "Please check the repository folder paths."
+        )
+        st.stop()
+
     selected_model = st.selectbox(
-        "Select Evaluated Model", available_models
+        "Select Evaluated Model",
+        available_models
     )
 
     df = pd.read_csv(PREDICTION_FILES[selected_model])
 
     if "Actual_Rainfall" in df.columns:
+
         actual_col = "Actual_Rainfall"
         predicted_col = "Predicted_Rainfall"
+
     else:
+
         actual_col = "Actual_Rainfall_mm"
         predicted_col = "Predicted_Rainfall_mm"
 
-    districts = ["All Districts"] + sorted(df["District"].unique())
+    districts = ["All Districts"] + sorted(
+        df["District"].unique()
+    )
 
-    district = st.selectbox("Select District", districts)
+    district = st.selectbox(
+        "Select District",
+        districts
+    )
 
     if district != "All Districts":
+
         df = df[df["District"] == district].copy()
+
+    if df.empty:
+
+        st.warning("No prediction records available.")
+        st.stop()
 
     c1, c2, c3 = st.columns(3)
 
@@ -1778,7 +1930,9 @@ elif page == "Actual vs Predicted":
     )
 
     rmse = np.sqrt(
-        np.mean((df[actual_col] - df[predicted_col]) ** 2)
+        np.mean(
+            (df[actual_col] - df[predicted_col]) ** 2
+        )
     )
 
     c1.metric("Records", len(df))
@@ -1790,7 +1944,11 @@ elif page == "Actual vs Predicted":
         x=actual_col,
         y=predicted_col,
         opacity=0.55,
-        hover_data=["District", "Target_Year", "Target_Month"],
+        hover_data=[
+            "District",
+            "Target_Year",
+            "Target_Month"
+        ],
         title=f"{selected_model}: Actual vs Predicted Rainfall"
     )
 
@@ -1813,16 +1971,28 @@ elif page == "Actual vs Predicted":
         yaxis_title="Predicted Rainfall (mm)"
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
 
     st.markdown("### Prediction Records")
 
     display = df[
-        ["District", "Target_Year", "Target_Month",
-         actual_col, predicted_col]
+        [
+            "District",
+            "Target_Year",
+            "Target_Month",
+            actual_col,
+            predicted_col
+        ]
     ].copy()
 
-    st.dataframe(display, use_container_width=True, hide_index=True)
+    st.dataframe(
+        display,
+        use_container_width=True,
+        hide_index=True
+    )
 
     st.download_button(
         "Download Actual vs Predicted CSV",
@@ -1835,6 +2005,7 @@ elif page == "Actual vs Predicted":
         "The diagonal line represents perfect agreement. "
         "Points farther from this line indicate larger prediction errors."
     )
+
 
 # ------------------------------------------------------------
 # FOOTER
