@@ -19,7 +19,7 @@ BASE = "Future_Climate_Dataset/Processed"
 ASSET_DIR = os.path.join(BASE, "Dashboard_Assets")
 
 HISTORICAL_PATH = (
-    "/content/drive/MyDrive/GEE_Exports/Thesis Dataset/"
+    "GEE_Exports/Thesis Dataset/"
     "Bangladesh_Hybrid_Climate_Dataset_2015_2025_Final.csv"
 )
 
