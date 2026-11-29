@@ -41,8 +41,7 @@ COMPARISON_PATH = os.path.join(
 )
 
 SHAPE_PATH = (
-    "/content/drive/MyDrive/GEE_Exports/"
-    "Bangladesh_64_Districts_Fixed.shp"
+    "GEE_Exports/Bangladesh_64_Districts_Fixed.shp"
 )
 
 PREDICTION_FILES = {
