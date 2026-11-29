@@ -14,7 +14,7 @@ st.set_page_config(
     layout="wide"
 )
 
-BASE = "/content/drive/MyDrive/Future_Climate_Dataset/Processed"
+BASE = "Future_Climate_Dataset/Processed"
 
 ASSET_DIR = os.path.join(BASE, "Dashboard_Assets")
 
